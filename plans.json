@@ -4,7 +4,8 @@
   "tariffsUpdated": "01/07/2026",
   "fixedCharges": {
     "1": { "distribution1p": 9.97, "supply1p": 15.6 },
-    "3": { "distribution3p": 11.56, "supply3p": 15.53 }
+    "3": { "distribution3p": 11.56, "supply3p": 15.53 },
+    "capacityPerKva": 6.18
   },
   "plans": [
     { "id": "iec", "name": "חברת החשמל", "type": "base", "baseRate": 0.5383 },
