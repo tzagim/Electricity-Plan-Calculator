@@ -87,6 +87,193 @@
             font-size: 1.05em;
             margin-bottom: 20px;
         }
+
+        /* ---------- תצוגת מחיר: מע"מ / תשלומים קבועים / פאזות ---------- */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px 28px;
+            align-items: center;
+            justify-content: center;
+            background: #f4f8fe;
+            border: 1px solid #dbe7fb;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin: 10px 0 5px;
+        }
+
+        .control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1em;
+            color: #333;
+        }
+
+        /* כפתור מפוצל: כולל / ללא מע"מ */
+        .segmented {
+            display: inline-flex;
+            background: #e3eaf5;
+            border-radius: 999px;
+            padding: 4px;
+        }
+
+        .segmented button {
+            margin: 0;
+            padding: 8px 18px;
+            font-size: 0.95em;
+            background: transparent;
+            color: #445;
+            border-radius: 999px;
+            transition: background .2s, color .2s, box-shadow .2s;
+        }
+
+        .segmented button:hover {
+            background: rgba(26, 115, 232, 0.08);
+        }
+
+        .segmented button.active {
+            background: #1a73e8;
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(26, 115, 232, 0.35);
+        }
+
+        /* מתג הפעלה רגיל */
+        .switch {
+            position: relative;
+            width: 48px;
+            height: 26px;
+            margin: 0;
+            padding: 0;
+            border-radius: 999px;
+            background: #c5cdd8;
+            transition: background .25s;
+            flex-shrink: 0;
+        }
+
+        .switch:hover {
+            background: #b3bcc9;
+        }
+
+        .switch::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            transition: transform .25s;
+        }
+
+        .switch[aria-checked="true"] {
+            background: #1a73e8;
+        }
+
+        .switch[aria-checked="true"]::after {
+            transform: translateX(-22px);
+        }
+
+        /* מתג חד פאזי ⇄ תלת פאזי */
+        .phase-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: opacity .25s;
+        }
+
+        .phase-toggle.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .phase-label {
+            cursor: pointer;
+            color: #889;
+            font-weight: 500;
+            transition: color .2s;
+            user-select: none;
+        }
+
+        .phase-label.active {
+            color: #1a73e8;
+            font-weight: 700;
+        }
+
+        .phase-switch {
+            position: relative;
+            width: 64px;
+            height: 30px;
+            margin: 0;
+            padding: 0;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #ffb347, #ff7e5f);
+            transition: background .3s;
+        }
+
+        .phase-switch:hover {
+            background: linear-gradient(90deg, #ffb347, #ff7e5f);
+            filter: brightness(1.05);
+        }
+
+        .phase-switch[aria-checked="false"],
+        .phase-switch[aria-checked="false"]:hover {
+            background: linear-gradient(90deg, #6fb1fc, #1a73e8);
+        }
+
+        .phase-switch::after {
+            content: "1";
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #fff;
+            color: #1a73e8;
+            font-size: 0.8em;
+            font-weight: 700;
+            line-height: 24px;
+            text-align: center;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+            transition: transform .3s cubic-bezier(.4, 1.4, .6, 1);
+        }
+
+        .phase-switch[aria-checked="true"]::after {
+            content: "3";
+            color: #ff7e5f;
+            transform: translateX(-34px);
+        }
+
+        .phase-hint {
+            font-size: 0.85em;
+            color: #777;
+        }
+
+        .amps-label {
+            margin-right: 8px;
+            color: #555;
+        }
+
+        #ampsSelect {
+            font: inherit;
+            padding: 6px 10px;
+            border: 1px solid #c9d6ea;
+            border-radius: 8px;
+            background: #fff;
+            color: #1a73e8;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #costNote {
+            text-align: center;
+            color: #555;
+            font-size: 0.95em;
+            margin: 8px 0 0;
+        }
     </style>
 </head>
 
@@ -102,6 +289,34 @@
 
         <div id="results" style="display:none;">
             <h2 id="bestTitle"></h2>
+
+            <div class="controls">
+                <div class="control">
+                    <span>הצגת מחיר:</span>
+                    <div class="segmented" role="group" aria-label="מע״מ">
+                        <button type="button" id="vatOn" class="active">כולל מע"מ</button>
+                        <button type="button" id="vatOff">ללא מע"מ</button>
+                    </div>
+                </div>
+
+                <div class="control">
+                    <button type="button" class="switch" id="fixedSwitch" role="switch" aria-checked="false"
+                        aria-labelledby="fixedLabel"></button>
+                    <span id="fixedLabel">כולל תשלומים קבועים</span>
+                </div>
+
+                <div class="control phase-toggle disabled" id="phaseToggle">
+                    <span class="phase-label active" id="phase1Label">חד פאזי</span>
+                    <button type="button" class="phase-switch" id="phaseSwitch" role="switch" aria-checked="false"
+                        aria-label="תלת פאזי"></button>
+                    <span class="phase-label" id="phase3Label">תלת פאזי</span>
+                    <span class="phase-hint" id="phaseHint"></span>
+                    <label class="amps-label" for="ampsSelect">גודל חיבור:</label>
+                    <select id="ampsSelect" dir="ltr" title="מופיע בעמוד 2 בחשבון החשמל, מעל שורת תשלום בגין הספק"></select>
+                </div>
+            </div>
+            <p id="costNote"></p>
+
             <table id="plansTable"></table>
 
             <div class="chart-container">
@@ -122,6 +337,30 @@
         let lastUpdated = "";
         let vatRate = 1.18; // VAT multiplier; overridden by plans.json "vat" if present
 
+        // Monthly fixed charges (ex-VAT, ₪) per phase count; overridden by plans.json "fixedCharges".
+        let fixedCharges = {
+            1: { distribution: 9.97, supply: 15.60 },
+            3: { distribution: 11.56, supply: 15.53 }
+        };
+
+        // Yearly capacity charge (תשלום קיבולת) per KVA, ex-VAT; overridden by plans.json.
+        let capacityPerKva = 6.18;
+
+        // Connection sizes (amps per phase) offered for each phase count; first is the default.
+        const CONNECTION_AMPS = { 1: [40, 25, 50, 63], 3: [25, 40, 63, 80] };
+        // KVA = phases × amps × 0.2309 (400V/√3), matching the tariff book (1×40 = 9.24, 3×25 = 17.32).
+        const kvaOf = (phases, amps) => phases * amps * 0.2309;
+
+        // Display state
+        const view = { withVat: true, withFixed: false, phases: 1, amps: 40 };
+        let meterCode = null;   // "קוד מונה" from the CSV, if present
+        let lastResults = null;
+
+        // IEC meter codes → phase count. 503 is confirmed three-phase (seen with a 3X20
+        // connection in py-iec-api samples); 501 as single-phase is assumed. Unknown codes
+        // fall back to single-phase, and the user can always flip the switch.
+        const METER_CODE_PHASES = { "501": 1, "503": 3 };
+
         async function loadPlans() {
             try {
                 const res = await fetch('plans.json');
@@ -129,6 +368,14 @@
                 lastUpdated = data.lastUpdated;
                 vatRate = data.vat || 1.18;
                 plans = data.plans;
+                const fc = data.fixedCharges;
+                if (fc && fc["1"] && fc["3"]) {
+                    fixedCharges = {
+                        1: { distribution: fc["1"].distribution1p, supply: fc["1"].supply1p },
+                        3: { distribution: fc["3"].distribution3p, supply: fc["3"].supply3p }
+                    };
+                    if (fc.capacityPerKva) capacityPerKva = fc.capacityPerKva;
+                }
                 document.getElementById('lastUpdated').innerHTML =
                     `תאריך עדכון אחרון: <strong>${lastUpdated}</strong>`;
             } catch (e) {
@@ -178,9 +425,54 @@
             return "";
         }
 
+        // Quote-aware split for metadata lines (addresses may contain commas).
+        function splitCSVLine(line) {
+            const out = [];
+            let cur = '', inQuotes = false;
+            for (const ch of line) {
+                if (ch === '"') inQuotes = !inQuotes;
+                else if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ''; }
+                else cur += ch;
+            }
+            out.push(cur.trim());
+            return out;
+        }
+
+        // Find "קוד מונה" in the CSV. The label may be followed by its value on the same
+        // line, sit above its value in the next line, or be a column of the data table.
+        function detectMeterCode(lines, headerRow) {
+            const isCode = v => /^\d{1,4}$/.test(v || '');
+            const limit = headerRow >= 0 ? headerRow : Math.min(lines.length, 30);
+
+            for (let i = 0; i < limit; i++) {
+                const cols = splitCSVLine(lines[i]);
+                const idx = cols.findIndex(c => c.includes('קוד מונה'));
+                if (idx === -1) continue;
+                const sameLine = cols[idx].match(/קוד מונה\s*[:：]?\s*(\d{1,4})/);
+                if (sameLine) return sameLine[1];
+                if (isCode(cols[idx + 1])) return cols[idx + 1];
+                if (i + 1 < lines.length) {
+                    const next = splitCSVLine(lines[i + 1]);
+                    if (isCode(next[idx])) return next[idx];
+                }
+            }
+
+            if (headerRow >= 0) {
+                const hdr = splitCSVLine(lines[headerRow]);
+                const idx = hdr.findIndex(c => c.includes('קוד מונה'));
+                if (idx >= 0) {
+                    for (let i = headerRow + 1; i < Math.min(lines.length, headerRow + 10); i++) {
+                        const v = splitCSVLine(lines[i])[idx];
+                        if (isCode(v)) return v;
+                    }
+                }
+            }
+            return null;
+        }
+
         function parseCSV(csvText) {
             rawData = [];
-            const lines = csvText.split('\n');
+            const lines = csvText.split(/\r?\n/);
             let startRow = -1;
             let dateIdx = -1, timeIdx = -1, consIdx = -1, typeIdx = -1;
 
@@ -201,6 +493,8 @@
                 alert('לא נמצא מבנה קובץ תקין. ודא שהקובץ הוא מקורי של חברת החשמל.');
                 return;
             }
+
+            meterCode = detectMeterCode(lines, startRow - 1);
 
             for (let i = startRow; i < lines.length; i++) {
                 const line = lines[i].trim();
@@ -411,33 +705,138 @@
                 }
 
                 const results = calculateAll();
-                const best = results[0];
+                lastResults = results;
 
-                // Table update
-                let html = `<tr><th>תוכנית</th><th>עלות משוערת</th><th>חיסכון לעומת חברת החשמל</th></tr>`;
-
-                results.forEach(r => {
-                    const isBest = r.cost === best.cost;
-                    const combinedName = r.names.join(' / ');
-                    const description = getDynamicDescription(r);
-
-                    html += `<tr class="${isBest ? 'best' : ''}">
-                        <td style="text-align: right;">
-                            <strong>${combinedName}</strong><br>
-                            <small style="color: #666; font-size: 0.92em;">${r.description || ''}</small>
-                        </td>
-                        <td>₪${r.cost.toFixed(2)}</td>
-                        <td>${r.saving > 0 ? '₪' + r.saving.toFixed(2) : '-'}</td>
-                    </tr>`;
-                });
-                document.getElementById('plansTable').innerHTML = html;
-                document.getElementById('bestTitle').innerHTML = `התוכנית המומלצת היא: <strong>${best.names.join(' / ')}</strong>`;
+                // Default phase count from the meter code in the file.
+                view.phases = (meterCode && METER_CODE_PHASES[meterCode]) || 1;
+                view.amps = CONNECTION_AMPS[view.phases][0];
+                updateControls();
+                renderResults();
 
                 drawCharts(results);
                 document.getElementById('results').style.display = 'block';
             };
             reader.readAsArrayBuffer(file);
         });
+
+        // Months covered by the data, counted per calendar month as (days with data / days in
+        // month), so a file covering e.g. 10 Jan – 9 Jul counts as ~6 months, not 7.
+        function coveredMonths() {
+            const daysPerMonth = {};
+            rawData.forEach(row => {
+                const d = row.date;
+                const key = row.monthKey;
+                (daysPerMonth[key] = daysPerMonth[key] || new Set()).add(d.getDate());
+            });
+            let months = 0;
+            Object.entries(daysPerMonth).forEach(([key, days]) => {
+                const [y, m] = key.split('-').map(Number);
+                months += days.size / new Date(y, m, 0).getDate();
+            });
+            return months;
+        }
+
+        // Fixed charges for the data period, VAT-inclusive: distribution + supply (monthly)
+        // and capacity (yearly, per KVA of the connection size).
+        function fixedCostForPeriod() {
+            const fc = fixedCharges[view.phases] || fixedCharges[1];
+            const months = coveredMonths();
+            const capacityMonthly = kvaOf(view.phases, view.amps) * capacityPerKva / 12;
+            return {
+                distribution: fc.distribution * vatRate * months,
+                supply: fc.supply * vatRate * months,
+                capacity: capacityMonthly * vatRate * months
+            };
+        }
+
+        function formatMoney(v) {
+            return '₪' + v.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function renderResults() {
+            if (!lastResults) return;
+            const results = lastResults;
+            const best = results[0];
+
+            // All costs are computed VAT-inclusive; ex-VAT display divides back out.
+            const vatDiv = view.withVat ? 1 : vatRate;
+            const parts = fixedCostForPeriod();
+            const fixed = view.withFixed ? parts.distribution + parts.supply + parts.capacity : 0;
+
+            let html = `<tr><th>תוכנית</th><th>עלות משוערת</th><th>חיסכון לעומת חברת החשמל</th></tr>`;
+
+            results.forEach(r => {
+                const isBest = r.cost === best.cost;
+                const combinedName = r.names.join(' / ');
+                const cost = (r.cost + fixed) / vatDiv;
+                const saving = r.saving / vatDiv;
+
+                html += `<tr class="${isBest ? 'best' : ''}">
+                    <td style="text-align: right;">
+                        <strong>${combinedName}</strong><br>
+                        <small style="color: #666; font-size: 0.92em;">${r.description || ''}</small>
+                    </td>
+                    <td>${formatMoney(cost)}</td>
+                    <td>${saving > 0 ? formatMoney(saving) : '-'}</td>
+                </tr>`;
+            });
+            document.getElementById('plansTable').innerHTML = html;
+            document.getElementById('bestTitle').innerHTML = `התוכנית המומלצת היא: <strong>${best.names.join(' / ')}</strong>`;
+
+            const months = coveredMonths();
+            let note = `המחירים ${view.withVat ? 'כוללים' : 'לא כוללים'} מע"מ`;
+            if (view.withFixed) {
+                note += ` · כולל ${formatMoney(fixed / vatDiv)} תשלומים קבועים ל-${months.toFixed(1)} חודשים` +
+                    ` (חלוקה ${formatMoney(parts.distribution / vatDiv)}, אספקה ${formatMoney(parts.supply / vatDiv)},` +
+                    ` קיבולת ${formatMoney(parts.capacity / vatDiv)} לחיבור \u2066${view.phases}×${view.amps}\u2069).` +
+                    ` תשלומים אלה זהים בכל הספקים ולכן לא משנים את החיסכון.`;
+            }
+            document.getElementById('costNote').textContent = note;
+        }
+
+        function updateControls() {
+            document.getElementById('vatOn').classList.toggle('active', view.withVat);
+            document.getElementById('vatOff').classList.toggle('active', !view.withVat);
+
+            document.getElementById('fixedSwitch').setAttribute('aria-checked', String(view.withFixed));
+            document.getElementById('phaseToggle').classList.toggle('disabled', !view.withFixed);
+
+            const three = view.phases === 3;
+            document.getElementById('phaseSwitch').setAttribute('aria-checked', String(three));
+            document.getElementById('phase1Label').classList.toggle('active', !three);
+            document.getElementById('phase3Label').classList.toggle('active', three);
+
+            const sel = document.getElementById('ampsSelect');
+            sel.innerHTML = CONNECTION_AMPS[view.phases]
+                .slice().sort((a, b) => a - b)
+                .map(a => `<option value="${a}"${a === view.amps ? ' selected' : ''}>${view.phases}×${a}</option>`)
+                .join('');
+
+            let hint;
+            if (meterCode && METER_CODE_PHASES[meterCode]) {
+                hint = `(זוהה לפי קוד מונה ${meterCode})`;
+            } else if (meterCode) {
+                hint = `(קוד מונה ${meterCode} לא מוכר – ברירת מחדל חד פאזי)`;
+            } else {
+                hint = '(קוד מונה לא נמצא בקובץ)';
+            }
+            document.getElementById('phaseHint').textContent = hint;
+        }
+
+        function setView(changes) {
+            if (changes.phases && changes.phases !== view.phases) changes.amps = CONNECTION_AMPS[changes.phases][0];
+            Object.assign(view, changes);
+            updateControls();
+            renderResults();
+        }
+
+        document.getElementById('vatOn').addEventListener('click', () => setView({ withVat: true }));
+        document.getElementById('vatOff').addEventListener('click', () => setView({ withVat: false }));
+        document.getElementById('fixedSwitch').addEventListener('click', () => setView({ withFixed: !view.withFixed }));
+        document.getElementById('phaseSwitch').addEventListener('click', () => setView({ phases: view.phases === 3 ? 1 : 3 }));
+        document.getElementById('phase1Label').addEventListener('click', () => setView({ phases: 1 }));
+        document.getElementById('phase3Label').addEventListener('click', () => setView({ phases: 3 }));
+        document.getElementById('ampsSelect').addEventListener('change', e => setView({ amps: Number(e.target.value) }));
 
         loadPlans();
     </script>
