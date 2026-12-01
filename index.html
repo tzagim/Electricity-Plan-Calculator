@@ -352,8 +352,9 @@
         const kvaOf = (phases, amps) => phases * amps * 0.2309;
 
         // Display state
-        const view = { withVat: true, withFixed: false, phases: 1, amps: 40 };
+        const view = { withVat: true, withFixed: true, phases: 1, amps: 40 };
         let meterCode = null;   // "קוד מונה" from the CSV, if present
+        let customerName = null; // "שם לקוח" from the CSV, if present
         let lastResults = null;
 
         // IEC meter codes → phase count. 503 is confirmed three-phase (seen with a 3X20
@@ -438,32 +439,43 @@
             return out;
         }
 
-        // Find "קוד מונה" in the CSV. The label may be followed by its value on the same
-        // line, sit above its value in the next line, or be a column of the data table.
-        function detectMeterCode(lines, headerRow) {
-            const isCode = v => /^\d{1,4}$/.test(v || '');
+        // IEC export layout: metadata labels sit in one row and their values two rows below,
+        // separated by a blank spacer row, e.g.
+        //   שם לקוח,כתובת,מספר חוזה      /  , , ,   /  <name>,<address>,<contract>
+        //   סוג מונה,קוד מונה,מספר מונה  /  , , ,   /  צריכה,503,12345677
+        // Returns the value under the cell whose text equals `label`, or null.
+        function findMetaValue(lines, headerRow, label) {
+            const isBlank = cols => cols.every(c => !c || /^[\s_]*$/.test(c));
             const limit = headerRow >= 0 ? headerRow : Math.min(lines.length, 30);
 
             for (let i = 0; i < limit; i++) {
                 const cols = splitCSVLine(lines[i]);
-                const idx = cols.findIndex(c => c.includes('קוד מונה'));
+                const idx = cols.findIndex(c => c === label);
                 if (idx === -1) continue;
-                const sameLine = cols[idx].match(/קוד מונה\s*[:：]?\s*(\d{1,4})/);
-                if (sameLine) return sameLine[1];
-                if (isCode(cols[idx + 1])) return cols[idx + 1];
-                if (i + 1 < lines.length) {
-                    const next = splitCSVLine(lines[i + 1]);
-                    if (isCode(next[idx])) return next[idx];
+                const inline = cols[idx + 1];
+                for (let j = i + 1; j < Math.min(limit, i + 4); j++) {
+                    const next = splitCSVLine(lines[j]);
+                    if (isBlank(next)) continue;
+                    const v = (next[idx] || '').trim();
+                    return v && v !== label ? v : null;
                 }
+                if (inline) return inline;
             }
+            return null;
+        }
+
+        // "קוד מונה" from the metadata block, or from the "קוד ומספר מונה" data column ("503-12345677").
+        function detectMeterCode(lines, headerRow) {
+            const fromMeta = findMetaValue(lines, headerRow, 'קוד מונה');
+            if (fromMeta && /^\d{1,4}$/.test(fromMeta)) return fromMeta;
 
             if (headerRow >= 0) {
                 const hdr = splitCSVLine(lines[headerRow]);
-                const idx = hdr.findIndex(c => c.includes('קוד מונה'));
+                const idx = hdr.findIndex(c => c.includes('קוד') && c.includes('מונה'));
                 if (idx >= 0) {
                     for (let i = headerRow + 1; i < Math.min(lines.length, headerRow + 10); i++) {
-                        const v = splitCSVLine(lines[i])[idx];
-                        if (isCode(v)) return v;
+                        const m = (splitCSVLine(lines[i])[idx] || '').match(/^(\d{1,4})(?:-|$)/);
+                        if (m) return m[1];
                     }
                 }
             }
@@ -495,6 +507,7 @@
             }
 
             meterCode = detectMeterCode(lines, startRow - 1);
+            customerName = findMetaValue(lines, startRow - 1, 'שם לקוח');
 
             for (let i = startRow; i < lines.length; i++) {
                 const line = lines[i].trim();
@@ -781,7 +794,11 @@
                 </tr>`;
             });
             document.getElementById('plansTable').innerHTML = html;
-            document.getElementById('bestTitle').innerHTML = `התוכנית המומלצת היא: <strong>${best.names.join(' / ')}</strong>`;
+            const title = document.getElementById('bestTitle');
+            title.textContent = (customerName ? `היי ${customerName}, ` : '') + 'התוכנית המומלצת עבורך היא: ';
+            const strong = document.createElement('strong');
+            strong.textContent = best.names.join(' / ');
+            title.appendChild(strong);
 
             const months = coveredMonths();
             let note = `המחירים ${view.withVat ? 'כוללים' : 'לא כוללים'} מע"מ`;
