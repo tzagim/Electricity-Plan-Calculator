@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "13/10/2026",
+  "lastUpdated": "1/12/2026",
   "vat": 1.18,
   "tariffsUpdated": "01/07/2026",
   "fixedCharges": {
@@ -55,6 +55,16 @@
       "discount": 0.15,
       "hours": { "start": 7, "end": 17 },
       "days": [0, 1, 2, 3, 4]
+    },
+    {
+      "id": "bezeq_weekend",
+      "name": "בזק סופשבוע",
+      "type": "discount",
+      "discount": 0.25,
+      "windows": [
+        { "days": [5], "start": 12, "end": 24 },
+        { "days": [6], "start": 0, "end": 18 }
+      ]
     },
     { 
       "id": "cellcom_fixed",
@@ -160,7 +170,7 @@
       "id": "pazgaz_fixed",
       "name": "פזגז קבוע",
       "type": "flat",
-      "discount": 0.05
+      "discount": 0.06
     }
   ]
 }

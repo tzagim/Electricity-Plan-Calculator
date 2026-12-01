@@ -388,11 +388,43 @@
         let hourlyChartInstance = null;
         let monthlyChartInstance = null;
 
+        const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+        const hhmm = h => `${String(h).padStart(2, '0')}:00`;
+
+        // Text for "windows" discounts. A window that runs to midnight followed by one that
+        // starts at midnight the next day is shown as one range ("משישי 12:00 עד שבת 18:00").
+        function describeWindows(windows) {
+            const parts = [];
+            for (let i = 0; i < windows.length; i++) {
+                const w = windows[i], n = windows[i + 1];
+                const single = w.days.length === 1;
+                if (single && n && n.days.length === 1 && w.end === 24 && n.start === 0 &&
+                    n.days[0] === (w.days[0] + 1) % 7) {
+                    parts.push(`מיום ${DAY_NAMES[w.days[0]]} ${hhmm(w.start)} עד יום ${DAY_NAMES[n.days[0]]} ${hhmm(n.end)}`);
+                    i++;
+                    continue;
+                }
+                const days = w.days.map(d => DAY_NAMES[d]).join(', ');
+                const hours = (w.start === 0 && w.end === 24) ? 'כל היום' : `${hhmm(w.start)}–${hhmm(w.end)}`;
+                parts.push(`בימי ${days} ${hours}`);
+            }
+            return parts.join('; ');
+        }
+
+        // Is (hour, dayOfWeek) inside the window? end may be < start for overnight ranges.
+        function inWindow(w, hour, dayOfWeek) {
+            if (w.days && !w.days.includes(dayOfWeek)) return false;
+            return w.start < w.end ? (hour >= w.start && hour < w.end) : (hour >= w.start || hour < w.end);
+        }
+
         function getDynamicDescription(plan) {
             if (plan.type === "base") return "תעריף חברת החשמל ללא הנחה";
             if (plan.type === "flat") {
                 const percent = (plan.discount * 100).toFixed(1);
                 return `${percent}% הנחה קבועה בכל שעות היממה`;
+            }
+            if (plan.type === "discount" && plan.windows) {
+                return `${(plan.discount * 100).toFixed(1)}% הנחה ${describeWindows(plan.windows)}`;
             }
             if (plan.type === "discount") {
                 const percent = (plan.discount * 100).toFixed(1);
@@ -557,6 +589,11 @@
             if (plan.type === "base") return baseRate;
             if (plan.type === "flat") return baseRate * (1 - (plan.discount || 0));
 
+            if (plan.type === "discount" && plan.windows) {
+                const hit = plan.windows.some(w => inWindow(w, hour, dayOfWeek));
+                return hit ? baseRate * (1 - plan.discount) : baseRate;
+            }
+
             if (plan.type === "discount") {
                 const start = plan.hours.start;
                 const end = plan.hours.end;
@@ -601,6 +638,8 @@
 
                 const conditionKey = plan.type === "flat"
                     ? `flat-${plan.discount}`
+                    : plan.type === "discount" && plan.windows
+                        ? `win-${plan.discount}-${JSON.stringify(plan.windows)}`
                     : plan.type === "discount"
                         ? `dist-${plan.discount}-${plan.hours.start}-${plan.hours.end}-${(plan.days || [0, 1, 2, 3, 4, 5, 6]).join(',')}`
                         : plan.id;
