@@ -6,7 +6,8 @@ integration (https://github.com/GuyKh/py-iec-api, iec_api/static_data.py):
 
   * calculators/gadget  -> homeRate (kWh price, ex-VAT) and vat (%)
   * tariffs/contentpages/homeelectricitytariff -> monthly distribution (חלוקה)
-    and supply (אספקה) charges for single- and three-phase meters
+    and supply (אספקה) charges for single- and three-phase meters, and the
+    yearly capacity charge (קיבולת) per KVA
 
 Only the numeric values in plans.json are replaced (by regex), so the file's
 hand-made formatting is preserved. If anything looks wrong the script exits
@@ -92,6 +93,7 @@ def fetch():
     dist_3p = row_ex_vat(comps[2]["table"][2], vat_mult)
     supply_1p = row_ex_vat(comps[3]["table"][1], vat_mult)
     supply_3p = row_ex_vat(comps[3]["table"][2], vat_mult)
+    capacity = row_ex_vat(comps[5]["table"][1], vat_mult)  # ₪ per KVA per year
 
     values = {
         "vat": vat_mult,
@@ -100,6 +102,7 @@ def fetch():
         "supply1p": round(supply_1p, 2),
         "distribution3p": round(dist_3p, 2),
         "supply3p": round(supply_3p, 2),
+        "capacityPerKva": round(capacity, 2),
     }
 
     # Sanity bounds so a changed page layout can't write garbage.
@@ -110,6 +113,8 @@ def fetch():
     for key in ("distribution1p", "supply1p", "distribution3p", "supply3p"):
         if not 3 < values[key] < 60:
             raise ValueError(f"suspicious {key}: {values[key]}")
+    if not 2 < values["capacityPerKva"] < 20:
+        raise ValueError(f"suspicious capacity rate: {values['capacityPerKva']}")
     return values
 
 
