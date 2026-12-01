@@ -1,8 +1,13 @@
 {
   "lastUpdated": "13/10/2026",
   "vat": 1.18,
+  "tariffsUpdated": "01/07/2026",
+  "fixedCharges": {
+    "1": { "distribution1p": 9.97, "supply1p": 15.6 },
+    "3": { "distribution3p": 11.56, "supply3p": 15.53 }
+  },
   "plans": [
-    { "id": "iec", "name": "חברת החשמל", "type": "base", "baseRate": 0.5451 },
+    { "id": "iec", "name": "חברת החשמל", "type": "base", "baseRate": 0.5383 },
     {
       "id": "iec_tou",
       "name": "חברת החשמל – תעריף תעו\"ז",
