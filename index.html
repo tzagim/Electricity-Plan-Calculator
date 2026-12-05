@@ -551,8 +551,10 @@
                 // 6-column "צריכה/ייצור" file (meter,type,date,time,kWh,feed-in).
                 if (cols.length < dateIdx + 1 || cols.length < consIdx + 1) continue;
 
-                // Skip production ("ייצור") rows when a meter-type column exists; only count consumption.
-                if (typeIdx >= 0 && cols[typeIdx] && !cols[typeIdx].includes('צריכה')) continue;
+                // Skip pure production ("ייצור") meter rows when a meter-type column exists.
+                // Consumption ("צריכה") and bi-directional ("דו-כיווני") meters both report grid
+                // consumption in the "צריכה/ייצור" column (feed-in is in the separate "הזרמה" column).
+                if (typeIdx >= 0 && cols[typeIdx] && cols[typeIdx].includes('ייצור') && !cols[typeIdx].includes('צריכה')) continue;
 
                 const dateStr = cols[dateIdx];
                 const timeStr = cols[timeIdx];
